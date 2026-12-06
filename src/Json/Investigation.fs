@@ -175,17 +175,17 @@ module Investigation =
         let allowedFields = ["@id";"filename";"identifier";"title";"description";"submissionDate";"publicReleaseDate";"ontologySourceReferences";"publications";"people";"studies";"comments";"@type";"@context"]
 
         let encoder idMap (inv: ArcInvestigation) = 
-            // When using an idMap, the sources, samples and materials have to be merged across all studies and assays
+            // When using an idMap, the sources, samples and materials have to be merged across all studies and assays. Otherwise, only the sources the samples derive from are set.
             let mergeMaterials =
-                idMap
-                |> Option.map (fun _ ->
+                let processes =
                     inv.Studies
                     |> Seq.toList
                     |> List.collect (fun s ->
                         s.GetProcesses() @ (Study.Helper.getAssayInformation None s |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
                     )
-                    |> Process.ISAJson.mergeMaterials
-                )
+                match idMap with
+                | Some _ -> Some (Process.ISAJson.mergeMaterials processes)
+                | None -> Some (Process.ISAJson.setDerivesFrom processes)
             [
                 "@id", Encode.string (inv |> ROCrate.genID) |> Some
                 "filename", Encode.string ArcInvestigation.FileName |> Some

@@ -57,6 +57,17 @@ module Helper =
             |> List.map (fun c -> c.ValueText)
         )
 
+    /// Decodes the ids of the sources the given sample is written to derive from in the materials of an ISA-Json study or assay
+    let isaSampleDerivesFromDecoder (sampleName : string) =
+        Thoth.Json.Core.Decode.at ["materials"; "samples"] (Thoth.Json.Core.Decode.list Sample.ISAJson.decoder)
+        |> Thoth.Json.Core.Decode.map (fun samples ->
+            samples
+            |> List.filter (fun s -> s.Name = Some sampleName)
+            |> List.collect (fun s -> s.DerivesFrom |> Option.defaultValue [])
+            |> List.choose (fun s -> s.ID)
+            |> List.distinct
+        )
+
     let compare =
         fun (a1: ArcAssay) (a2: ArcAssay) ->
             Expect.equal a1.Identifier a2.Identifier "Identifier"
@@ -161,6 +172,65 @@ let private test_isaIDTable =
         let characteristics = Decode.fromJsonString (isaSampleCharacteristicsDecoder "Sample1") json
         Expect.sequenceEqual characteristics ["Arabidopsis thaliana"] "Sample should be written with the characteristic it is annotated with in the second table"
 
+// https://github.com/nfdi4plants/ARCtrl/issues/412
+let private test_isaDerivesFrom = testList "isa-DerivesFrom" [
+    testCase "SampleDerivesFromSource" <| fun _ ->
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable (create_sampleOutputTable "Extraction" "Sample1")
+
+        let json = ArcAssay.toISAJsonString() assay
+
+        let derivesFrom = Decode.fromJsonString (isaSampleDerivesFromDecoder "Sample1") json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from"
+
+    testCase "UseIDTable" <| fun _ ->
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable (create_sampleOutputTable "Extraction" "Sample1")
+
+        let json = ArcAssay.toISAJsonString(useIDReferencing = true) assay
+
+        let derivesFrom = Decode.fromJsonString (isaSampleDerivesFromDecoder "Sample1") json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from"
+
+    testCase "OnlySourceOfSameRow" <| fun _ ->
+        let table = ArcTable.init("Extraction")
+        table.AddColumn(CompositeHeader.Input IOType.Source, ResizeArray [CompositeCell.FreeText "Source1"; CompositeCell.FreeText "Source2"])
+        table.AddColumn(CompositeHeader.Output IOType.Sample, ResizeArray [CompositeCell.FreeText "Sample1"; CompositeCell.FreeText "Sample2"])
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable table
+
+        let json = ArcAssay.toISAJsonString() assay
+
+        let derivesFrom1 = Decode.fromJsonString (isaSampleDerivesFromDecoder "Sample1") json
+        Expect.sequenceEqual derivesFrom1 ["#Source_Source1"] "Sample1 should only derive from the source of its row"
+        let derivesFrom2 = Decode.fromJsonString (isaSampleDerivesFromDecoder "Sample2") json
+        Expect.sequenceEqual derivesFrom2 ["#Source_Source2"] "Sample2 should only derive from the source of its row"
+
+    testCase "SampleUsedAsInputInSecondTable" <| fun _ ->
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable (create_sampleOutputTable "Extraction" "Sample1")
+        assay.AddTable (create_sampleInputTable "Measurement" "Sample1" "organism" "Arabidopsis thaliana")
+
+        let json = ArcAssay.toISAJsonString() assay
+
+        let inputDecoder =
+            Thoth.Json.Core.Decode.field "processSequence" (Thoth.Json.Core.Decode.index 1 (Thoth.Json.Core.Decode.field "inputs" (Thoth.Json.Core.Decode.index 0 Sample.ISAJson.decoder)))
+        let input = Decode.fromJsonString inputDecoder json
+        Expect.equal input.Name (Some "Sample1") "Input of the second table should be the sample"
+        let derivesFrom = input.DerivesFrom |> Option.defaultValue [] |> List.choose (fun s -> s.ID)
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should also derive from the source when it is used as input"
+
+    testCase "SampleFromSampleDoesNotDerive" <| fun _ ->
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable (create_sampleOutputTable "Extraction" "Sample1")
+        assay.AddTable (create_sampleInputTable "Measurement" "Sample1" "organism" "Arabidopsis thaliana")
+
+        let json = ArcAssay.toISAJsonString() assay
+
+        let derivesFrom = Decode.fromJsonString (isaSampleDerivesFromDecoder "Sample1_Measurement") json
+        Expect.isEmpty derivesFrom "Sample created from another sample should not derive from a source"
+]
+
 let private test_roCrate = testList "ROCrate" [
     // Wait for some issues to be resolved: https://github.com/nfdi4plants/isa-ro-crate-profile/issues
     // Mainly: #12, #9, #10, #13
@@ -193,6 +263,7 @@ let main = testList "Assay" [
     test_compressed
     test_isa
     test_isaIDTable
+    test_isaDerivesFrom
     test_roCrate
     test_fileInfo
 ]

@@ -180,6 +180,42 @@ let private test_isaIDTable = testList "isa-UseIDTable" [
         Expect.sequenceEqual characteristics ["Arabidopsis thaliana"] "Sample should be written with the characteristic it is annotated with in the second study"
 ]
 
+// https://github.com/nfdi4plants/ARCtrl/issues/412
+let private test_isaDerivesFrom = testList "isa-DerivesFrom" [
+
+    let studyDecoder i decoder = Thoth.Json.Core.Decode.field "studies" (Thoth.Json.Core.Decode.index i decoder)
+    let assayDecoder i decoder = Thoth.Json.Core.Decode.field "assays" (Thoth.Json.Core.Decode.index i decoder)
+
+    let create_investigation () =
+        let inv = ArcInvestigation.init("Inv")
+        let study = ArcStudy.init("Study1")
+        study.AddTable (Assay.Helper.create_sampleOutputTable "Growth" "Sample1")
+        let assay = ArcAssay.init("Assay1")
+        assay.AddTable (Assay.Helper.create_sampleInputTable "Extraction" "Sample1" "organism" "Arabidopsis thaliana")
+        inv.AddAssay assay
+        inv.AddRegisteredStudy study
+        study.RegisterAssay "Assay1"
+        inv
+
+    testCase "SampleDerivedInStudy" <| fun _ ->
+        let json = ArcInvestigation.toISAJsonString() (create_investigation())
+
+        let derivesFrom = Decode.fromJsonString (studyDecoder 0 (Assay.Helper.isaSampleDerivesFromDecoder "Sample1")) json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from in the study"
+
+    testCase "SampleDerivedInStudyUsedInAssay" <| fun _ ->
+        let json = ArcInvestigation.toISAJsonString() (create_investigation())
+
+        let derivesFrom = Decode.fromJsonString (studyDecoder 0 (assayDecoder 0 (Assay.Helper.isaSampleDerivesFromDecoder "Sample1"))) json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should also derive from the source of the study when it is used in an assay"
+
+    testCase "UseIDTable" <| fun _ ->
+        let json = ArcInvestigation.toISAJsonString(useIDReferencing = true) (create_investigation())
+
+        let derivesFrom = Decode.fromJsonString (studyDecoder 0 (Assay.Helper.isaSampleDerivesFromDecoder "Sample1")) json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from in the study"
+]
+
 let private test_fileInfo =
     createJsonFileInfoTests
         create_filled
@@ -213,6 +249,7 @@ let main = testList "Investigation" [
     test_isaEmpty
     test_isa
     test_isaIDTable
+    test_isaDerivesFrom
     test_fileInfo
     test_fileInfoNested
 ]

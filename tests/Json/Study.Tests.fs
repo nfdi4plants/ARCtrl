@@ -228,6 +228,27 @@ let private test_isa = testList "ISA" [
 
         let characteristics = Decode.fromJsonString (Assay.Helper.isaSampleCharacteristicsDecoder "Sample1") json
         Expect.sequenceEqual characteristics ["Arabidopsis thaliana"] "Sample should be written with the characteristic it is annotated with in the second table"
+
+    // https://github.com/nfdi4plants/ARCtrl/issues/412
+    testCase "SampleDerivesFromSource" <| fun _ ->
+        let study = ArcStudy.init("Study1")
+        study.AddTable (Assay.Helper.create_sampleOutputTable "Growth" "Sample1")
+
+        let json = ArcStudy.toISAJsonString() study
+
+        let derivesFrom = Decode.fromJsonString (Assay.Helper.isaSampleDerivesFromDecoder "Sample1") json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from"
+
+    // https://github.com/nfdi4plants/ARCtrl/issues/412
+    testCase "UseIDTable_SampleDerivesFromSource" <| fun _ ->
+        let study = ArcStudy.init("Study1")
+        study.AddTable (Assay.Helper.create_sampleOutputTable "Growth" "Sample1")
+        study.AddTable (Assay.Helper.create_sampleInputTable "Extraction" "Sample1" "organism" "Arabidopsis thaliana")
+
+        let json = ArcStudy.toISAJsonString(useIDReferencing = true) study
+
+        let derivesFrom = Decode.fromJsonString (Assay.Helper.isaSampleDerivesFromDecoder "Sample1") json
+        Expect.sequenceEqual derivesFrom ["#Source_Sample1_Source"] "Sample should derive from the source it is created from"
      ]
 
 let private test_roCrate =

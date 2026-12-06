@@ -144,6 +144,8 @@ module Assay =
 
         /// <summary>
         /// If mergeMaterials.IsSome, it is used to merge the sources, samples and materials of the assay with the ones of the study it is written in. Otherwise, they are merged within the assay if an idMap is used.
+        ///
+        /// Without an idMap, only the sources the samples derive from are set.
         /// </summary>
         /// <param name="studyName"></param>
         /// <param name="idMap"></param>
@@ -157,7 +159,7 @@ module Assay =
                     match idMap, mergeMaterials with
                     | _, Some mergeMaterials -> mergeMaterials processes
                     | Some _, None -> Process.ISAJson.mergeMaterials processes processes
-                    | None, None -> processes
+                    | None, None -> Process.ISAJson.setDerivesFrom processes processes
                 let encodedUnits = 
                     ProcessSequence.getUnits processes
                     |> Encode.tryIncludeList "unitCategories" (OntologyAnnotation.ISAJson.encoder idMap)

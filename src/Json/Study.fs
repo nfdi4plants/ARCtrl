@@ -180,6 +180,8 @@ module Study =
         /// If assays.IsSome then try to get registered assays from external list, otherwise try to access investigation or create empty defaults.
         ///
         /// If mergeMaterials.IsSome, it is used to merge the sources, samples and materials of the study with the ones of the investigation it is written in. Otherwise, they are merged within the study and its assays if an idMap is used.
+        ///
+        /// Without an idMap, only the sources the samples derive from are set.
         /// </summary>
         /// <param name="idMap"></param>
         /// <param name="mergeMaterials"></param>
@@ -205,15 +207,14 @@ module Study =
                 let processes = study.GetProcesses()
                 let mergeMaterials =
                     match idMap, mergeMaterials with
+                    | _, Some mergeMaterials -> mergeMaterials
                     | Some _, None ->
                         processes @ (assays |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
                         |> Process.ISAJson.mergeMaterials
-                        |> Some
-                    | _ -> mergeMaterials
-                let processes =
-                    match mergeMaterials with
-                    | Some mergeMaterials -> mergeMaterials processes
-                    | None -> processes
+                    | None, None ->
+                        processes @ (assays |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
+                        |> Process.ISAJson.setDerivesFrom
+                let processes = mergeMaterials processes
                 let encodedUnits = 
                     ProcessSequence.getUnits processes
                     |> Encode.tryIncludeList "unitCategories" (OntologyAnnotation.ISAJson.encoder idMap) 
@@ -242,7 +243,7 @@ module Study =
                     encodedProtocols
                     encodedMaterials
                     Encode.tryIncludeList "processSequence" (Process.ISAJson.encoder (Some s.Identifier) None idMap) processes
-                    Encode.tryIncludeSeq "assays" (Assay.ISAJson.encoder (Some s.Identifier) idMap mergeMaterials) assays
+                    Encode.tryIncludeSeq "assays" (Assay.ISAJson.encoder (Some s.Identifier) idMap (Some mergeMaterials)) assays
                     encodedFactors
                     encodedCharacteristics
                     encodedUnits
