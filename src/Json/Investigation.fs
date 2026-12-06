@@ -8,7 +8,7 @@ open ARCtrl.Process.Conversion
 
 module Investigation =
     
-    let encoder (inv : ArcInvestigation) = 
+    let private encoderFields (inv : ArcInvestigation) =
         [ 
             "Identifier", Encode.string inv.Identifier |> Some
             Encode.tryInclude "Title" Encode.string inv.Title
@@ -25,7 +25,15 @@ module Investigation =
             // remarks are ignored for whatever reason
         ]
         |> Encode.choose
+
+    let encoder (inv : ArcInvestigation) =
+        encoderFields inv
         |> Encode.object
+
+    /// Encodes the investigation as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (inv : ArcInvestigation) =
+        encoderFields inv
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Investigation
 
     let decoder : Decoder<ArcInvestigation> =
         Decode.object (fun get ->

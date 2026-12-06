@@ -52,7 +52,39 @@ let private tests_NoAdditionalProperties = testList "NoAdditionalProperties" [
         Expect.equal person2 person ""
 ]
 
+// https://github.com/nfdi4plants/ARCtrl/issues/520
+let private tests_JsonFileInfo = testList "JsonFileInfo" [
+    testCase "core" <| fun _ ->
+        let json = ArcAssay.init("MyAssay").ToJsonString()
+        let actual = Decode.fromJsonString JsonFileInfo.decoder json
+        Expect.equal actual.JsonType (Some JsonFileInfo.JsonType.ARCtrl) "json type"
+        Expect.equal actual.FileType (Some JsonFileInfo.FileType.Assay) "file type"
+    testCase "compressed" <| fun _ ->
+        let json = ArcStudy.init("MyStudy").ToCompressedJsonString()
+        let actual = Decode.fromJsonString JsonFileInfo.decoder json
+        Expect.equal actual.JsonType (Some JsonFileInfo.JsonType.Compressed) "json type"
+        Expect.equal actual.FileType (Some JsonFileInfo.FileType.Study) "file type"
+    testCase "isa has no file info" <| fun _ ->
+        let json = ArcAssay.init("MyAssay").ToISAJsonString()
+        let actual = Decode.fromJsonString JsonFileInfo.decoder json
+        Expect.isNone actual.JsonType "json type"
+        Expect.isNone actual.FileType "file type"
+    testCase "json array has no file info" <| fun _ ->
+        let json = Templates.toJsonString 0 [|Template.init("MyTemplate")|]
+        let actual = Decode.fromJsonString JsonFileInfo.decoder json
+        Expect.isNone actual.JsonType "json type"
+        Expect.isNone actual.FileType "file type"
+    testCase "json without file info can still be read" <| fun _ ->
+        let json = """{"Identifier":"MyAssay"}"""
+        let info = Decode.fromJsonString JsonFileInfo.decoder json
+        Expect.isNone info.JsonType "json type"
+        Expect.isNone info.FileType "file type"
+        let actual = ArcAssay.fromJsonString json
+        Expect.equal actual (ArcAssay.init("MyAssay")) "assay"
+]
+
 let main = testList "Decoder" [
     tests_NoAdditionalProperties
+    tests_JsonFileInfo
 ]
 

@@ -100,7 +100,15 @@ let private test_workflowCompressedJsonTesting =
         None
         compare
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_Workflow
+        ArcWorkflow.toJsonString
+        (Some ArcWorkflow.toCompressedJsonString)
+        "workflow"
+
 let main = testList "Workflow" [
     test_workflowJsonTesting
     test_workflowCompressedJsonTesting
+    test_fileInfo
 ]

@@ -9,7 +9,7 @@ open Conversion
 
 module Assay = 
     
-    let encoder (assay:ArcAssay) = 
+    let private encoderFields (assay:ArcAssay) =
         [ 
             "Identifier", Encode.string assay.Identifier |> Some
             Encode.tryInclude "Title" Encode.string assay.Title
@@ -23,7 +23,15 @@ module Assay =
             Encode.tryIncludeSeq "Comments" Comment.encoder assay.Comments
         ]
         |> Encode.choose
+
+    let encoder (assay:ArcAssay) =
+        encoderFields assay
         |> Encode.object
+
+    /// Encodes the assay as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (assay:ArcAssay) =
+        encoderFields assay
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Assay
   
     let decoder: Decoder<ArcAssay> =
         Decode.object (fun get ->

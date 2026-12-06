@@ -154,7 +154,7 @@ def roundtrip(controller, value, compressed=False):
 class TestInvestigation:
     def test_json(self):
         investigation = ArcInvestigation.init("My Investigation")
-        assert JsonController.Investigation.to_json_string(investigation) == '{"Identifier":"My Investigation"}'
+        assert JsonController.Investigation.to_json_string(investigation) == '{"jsonType":"arctrl","fileType":"investigation","Identifier":"My Investigation"}'
 
 
 @pytest.mark.parametrize("controller,factory,expected_type", [

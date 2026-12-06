@@ -13,7 +13,7 @@ module WorkflowExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:ArcWorkflow) ->
-                Workflow.encoder obj
+                Workflow.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToJsonString(?spaces) = 
@@ -26,7 +26,7 @@ module WorkflowExtensions =
         static member toCompressedJsonString(?spaces) =
             fun (obj:ArcWorkflow) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Workflow.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Workflow Workflow.encoderCompressed obj)
 
         member this.ToCompressedJsonString(?spaces) = 
             ArcWorkflow.toCompressedJsonString(?spaces=spaces) this

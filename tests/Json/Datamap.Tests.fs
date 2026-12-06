@@ -57,6 +57,14 @@ let private test_datamapJsonTesting =
         None
         compare
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_filled
+        Datamap.toJsonString
+        None
+        "datamap"
+
 let main = testList "Datamap" [
     test_datamapJsonTesting
+    test_fileInfo
 ]

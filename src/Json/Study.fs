@@ -26,7 +26,7 @@ module Study =
             else
                 study.GetRegisteredAssaysOrIdentifier()
 
-    let encoder (study:ArcStudy) = 
+    let private encoderFields (study:ArcStudy) =
         [ 
             "Identifier", Encode.string study.Identifier  |> Some
             Encode.tryInclude "Title" Encode.string study.Title
@@ -42,7 +42,15 @@ module Study =
             Encode.tryIncludeSeq "Comments" Comment.encoder study.Comments
         ]
         |> Encode.choose
+
+    let encoder (study:ArcStudy) =
+        encoderFields study
         |> Encode.object
+
+    /// Encodes the study as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (study:ArcStudy) =
+        encoderFields study
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Study
   
     let decoder : Decoder<ArcStudy> =
         Decode.object (fun get ->

@@ -112,8 +112,16 @@ let tests_Templates =
             Expect.equal actual.[0].Id templates.[0].Id "id"
     ]
 
+let tests_fileInfo =
+    createJsonFileInfoTests
+        (fun () -> Template.init("MyTemplate"))
+        Template.toJsonString
+        (Some Template.toCompressedJsonString)
+        "template"
+
 let main = testList "Template" [
     tests_Organisation
     tests_Template
     tests_Templates
+    tests_fileInfo
 ]

@@ -239,6 +239,13 @@ let private test_roCrate =
         None
         compareFields
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_filled
+        ArcStudy.toJsonString
+        (Some ArcStudy.toCompressedJsonString)
+        "study"
+
 let main = testList "Study" [
     test_coreEmpty
     test_core
@@ -248,4 +255,5 @@ let main = testList "Study" [
     test_isa
     test_roCrateEmpty
     test_roCrate
+    test_fileInfo
 ]

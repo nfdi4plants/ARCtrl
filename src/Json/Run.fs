@@ -9,7 +9,7 @@ open Conversion
 
 module Run =
 
-    let rec encoder (run: ArcRun) =
+    let private encoderFields (run: ArcRun) =
         [
             "Identifier", Encode.string run.Identifier |> Some
             Encode.tryInclude "Title" Encode.string run.Title
@@ -24,7 +24,15 @@ module Run =
             Encode.tryIncludeSeq "Comments" Comment.encoder run.Comments
         ]
         |> Encode.choose
+
+    let rec encoder (run: ArcRun) =
+        encoderFields run
         |> Encode.object
+
+    /// Encodes the run as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (run: ArcRun) =
+        encoderFields run
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Run
 
     let decoder: Decoder<ArcRun> =
         Decode.object (fun get ->

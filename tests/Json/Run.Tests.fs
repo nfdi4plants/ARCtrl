@@ -55,7 +55,15 @@ let private test_runCompressedJsonTesting =
         None
         compare
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_filled_run
+        ArcRun.toJsonString
+        (Some ArcRun.toCompressedJsonString)
+        "run"
+
 let main = testList "Run" [
     test_runJsonTesting
     test_runCompressedJsonTesting
+    test_fileInfo
 ]

@@ -180,6 +180,31 @@ let private test_isaIDTable = testList "isa-UseIDTable" [
         Expect.sequenceEqual characteristics ["Arabidopsis thaliana"] "Sample should be written with the characteristic it is annotated with in the second study"
 ]
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_filled
+        ArcInvestigation.toJsonString
+        (Some ArcInvestigation.toCompressedJsonString)
+        "investigation"
+
+// https://github.com/nfdi4plants/ARCtrl/issues/520
+let private test_fileInfoNested =
+    testCase "fileInfo-onlyOnTopLevel" <| fun _ ->
+        let json = create_filled() |> ArcInvestigation.toJsonString()
+        let nestedFields =
+            Thoth.Json.Core.Decode.object (fun get ->
+                let hasFileInfo =
+                    Thoth.Json.Core.Decode.object (fun get ->
+                        (get.Optional.Field "jsonType" Thoth.Json.Core.Decode.string).IsSome
+                        || (get.Optional.Field "fileType" Thoth.Json.Core.Decode.string).IsSome
+                    )
+                get.Required.Field "Assays" (Thoth.Json.Core.Decode.list hasFileInfo)
+                @ get.Required.Field "Studies" (Thoth.Json.Core.Decode.list hasFileInfo)
+            )
+        let actual = Decode.fromJsonString nestedFields json
+        Expect.isFalse (List.isEmpty actual) "investigation should contain assays and studies"
+        Expect.isFalse (actual |> List.exists id) "assays and studies inside of an investigation should not contain file info"
+
 let main = testList "Investigation" [
     test_coreEmpty
     test_core
@@ -188,4 +213,6 @@ let main = testList "Investigation" [
     test_isaEmpty
     test_isa
     test_isaIDTable
+    test_fileInfo
+    test_fileInfoNested
 ]

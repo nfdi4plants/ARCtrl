@@ -13,7 +13,7 @@ module DatamapExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:Datamap) ->
-                Datamap.encoder obj
+                Datamap.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToJsonString(?spaces) = 

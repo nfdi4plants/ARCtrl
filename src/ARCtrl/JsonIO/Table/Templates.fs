@@ -34,7 +34,7 @@ module TemplateExtension =
 
         static member toJsonString(?spaces: int) =
             fun (template:Template) ->
-                Encode.toJsonString (Encode.defaultSpaces spaces) (Template.encoder template)
+                Encode.toJsonString (Encode.defaultSpaces spaces) (Template.fileEncoder template)
 
         member this.toJsonString(?spaces: int) =
             Template.toJsonString(?spaces=spaces) this
@@ -46,7 +46,7 @@ module TemplateExtension =
         static member toCompressedJsonString(?spaces) =
             fun (obj:Template) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Template.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Template Template.encoderCompressed obj)
 
         member this.toCompressedJsonString(?spaces) =
             Template.toCompressedJsonString(?spaces=spaces) this

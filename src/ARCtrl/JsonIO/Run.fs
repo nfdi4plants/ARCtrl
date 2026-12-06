@@ -13,7 +13,7 @@ module RunExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:ArcRun) ->
-                Run.encoder obj
+                Run.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToJsonString(?spaces) = 
@@ -26,7 +26,7 @@ module RunExtensions =
         static member toCompressedJsonString(?spaces) =
             fun (obj:ArcRun) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Run.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Run Run.encoderCompressed obj)
 
         member this.ToCompressedJsonString(?spaces) = 
             ArcRun.toCompressedJsonString(?spaces=spaces) this

@@ -177,6 +177,13 @@ let private test_roCrate = testList "ROCrate" [
         compare
 ]
 
+let private test_fileInfo =
+    createJsonFileInfoTests
+        create_filled
+        ArcAssay.toJsonString
+        (Some ArcAssay.toCompressedJsonString)
+        "assay"
+
 let main = testList "Assay" [
     test_coreEmpty
     test_compressedEmpty
@@ -187,4 +194,5 @@ let main = testList "Assay" [
     test_isa
     test_isaIDTable
     test_roCrate
+    test_fileInfo
 ]

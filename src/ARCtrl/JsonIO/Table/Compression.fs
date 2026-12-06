@@ -10,7 +10,7 @@ open System.Collections.Generic
 /// This module is used to generalize json compression helpers
 module Compression =
 
-    let encode (encoder: Dictionary<string, int> -> Dictionary<OntologyAnnotation, int> -> Dictionary<CompositeCell, int> -> 'A -> IEncodable) (obj: 'A) = 
+    let private encodeFields (encoder: Dictionary<string, int> -> Dictionary<OntologyAnnotation, int> -> Dictionary<CompositeCell, int> -> 'A -> IEncodable) (obj: 'A) = 
         let stringTable = Dictionary.init()
         let oaTable = Dictionary.init()
         let cellTable = Dictionary.init()
@@ -20,12 +20,21 @@ module Compression =
         let encodedOATable = OATable.arrayFromMap oaTable |> OATable.encoder stringTable
         let encodedStringTable = StringTable.arrayFromMap stringTable |> StringTable.encoder
 
-        Encode.object [
+        [
             "cellTable", encodedCellTable
             "oaTable", encodedOATable
             "stringTable", encodedStringTable
             "object", object
         ] 
+
+    let encode (encoder: Dictionary<string, int> -> Dictionary<OntologyAnnotation, int> -> Dictionary<CompositeCell, int> -> 'A -> IEncodable) (obj: 'A) = 
+        encodeFields encoder obj
+        |> Encode.object
+
+    /// Compresses the object as json file: json type and file type are added to the top level of the json object.
+    let encodeFile (fileType : string) (encoder: Dictionary<string, int> -> Dictionary<OntologyAnnotation, int> -> Dictionary<CompositeCell, int> -> 'A -> IEncodable) (obj: 'A) = 
+        encodeFields encoder obj
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.Compressed fileType
 
     let decode (decoder) =
         Decode.object(fun get ->
