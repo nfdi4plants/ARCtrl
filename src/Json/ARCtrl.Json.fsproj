@@ -35,6 +35,7 @@
     <Compile Include="ConverterOptions.fs" />
     <Compile Include="Decode.fs" />
     <Compile Include="Encode.fs" />
+    <Compile Include="JsonFileInfo.fs" />
     <Compile Include="ROCrate\LDRef.fs" />
     <Compile Include="ROCrate\LDValue.fs" />
     <Compile Include="ROCrate\LDContext.fs" />

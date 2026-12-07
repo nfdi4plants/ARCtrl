@@ -14,7 +14,7 @@ module StudyExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:ArcStudy) ->
-                Study.encoder obj
+                Study.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToJsonString(?spaces) = 
@@ -27,7 +27,7 @@ module StudyExtensions =
         static member toCompressedJsonString(?spaces) =
             fun (obj:ArcStudy) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Study.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Study Study.encoderCompressed obj)
 
         member this.ToCompressedJsonString(?spaces) = 
             ArcStudy.toCompressedJsonString(?spaces=spaces) this
@@ -51,7 +51,7 @@ module StudyExtensions =
             let useIDReferencing = Option.defaultValue false useIDReferencing
             let idMap = if useIDReferencing then Some (System.Collections.Generic.Dictionary()) else None
             fun (obj:ArcStudy) ->
-                Study.ISAJson.encoder idMap assays obj
+                Study.ISAJson.encoder idMap None assays obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToISAJsonString(?assays,?spaces, ?useIDReferencing) = 

@@ -14,10 +14,19 @@ open StringTable
 
 module Datamap = 
 
-    let encoder (dm: Datamap) =
-        Encode.object [
+    let private encoderFields (dm: Datamap) =
+        [
             "dataContexts", dm.DataContexts |> Seq.map DataContext.encoder |> Encode.seq
         ]
+
+    let encoder (dm: Datamap) =
+        encoderFields dm
+        |> Encode.object
+
+    /// Encodes the datamap as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (dm: Datamap) =
+        encoderFields dm
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Datamap
 
     let decoder : Decoder<Datamap> =
         Decode.object (fun get ->

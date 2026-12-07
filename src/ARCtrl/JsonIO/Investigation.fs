@@ -12,7 +12,7 @@ module InvestigationExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:ArcInvestigation) ->
-                Investigation.encoder obj
+                Investigation.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)                  
 
         member this.ToJsonString(?spaces) = 
@@ -25,7 +25,7 @@ module InvestigationExtensions =
         static member toCompressedJsonString(?spaces) =
             fun (obj:ArcInvestigation) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Investigation.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Investigation Investigation.encoderCompressed obj)
 
         member this.ToCompressedJsonString(?spaces) = 
             ArcInvestigation.toCompressedJsonString(?spaces=spaces) this

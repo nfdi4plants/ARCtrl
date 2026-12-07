@@ -9,7 +9,7 @@ open Conversion
 
 module Assay = 
     
-    let encoder (assay:ArcAssay) = 
+    let private encoderFields (assay:ArcAssay) =
         [ 
             "Identifier", Encode.string assay.Identifier |> Some
             Encode.tryInclude "Title" Encode.string assay.Title
@@ -23,7 +23,15 @@ module Assay =
             Encode.tryIncludeSeq "Comments" Comment.encoder assay.Comments
         ]
         |> Encode.choose
+
+    let encoder (assay:ArcAssay) =
+        encoderFields assay
         |> Encode.object
+
+    /// Encodes the assay as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (assay:ArcAssay) =
+        encoderFields assay
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Assay
   
     let decoder: Decoder<ArcAssay> =
         Decode.object (fun get ->
@@ -134,10 +142,24 @@ module Assay =
             
     module ISAJson = 
 
-        let encoder (studyName:string Option) idMap (a : ArcAssay) = 
+        /// <summary>
+        /// If mergeMaterials.IsSome, it is used to merge the sources, samples and materials of the assay with the ones of the study it is written in. Otherwise, they are merged within the assay if an idMap is used.
+        ///
+        /// Without an idMap, only the sources the samples derive from are set.
+        /// </summary>
+        /// <param name="studyName"></param>
+        /// <param name="idMap"></param>
+        /// <param name="mergeMaterials"></param>
+        /// <param name="a"></param>
+        let encoder (studyName:string Option) idMap (mergeMaterials : (Process list -> Process list) option) (a : ArcAssay) =
             let f (a : ArcAssay) =
                 let fileName = Identifier.Assay.fileNameFromIdentifier a.Identifier
-                let processes = a.GetProcesses()
+                let processes =
+                    let processes = a.GetProcesses()
+                    match idMap, mergeMaterials with
+                    | _, Some mergeMaterials -> mergeMaterials processes
+                    | Some _, None -> Process.ISAJson.mergeMaterials processes processes
+                    | None, None -> Process.ISAJson.setDerivesFrom processes processes
                 let encodedUnits = 
                     ProcessSequence.getUnits processes
                     |> Encode.tryIncludeList "unitCategories" (OntologyAnnotation.ISAJson.encoder idMap)

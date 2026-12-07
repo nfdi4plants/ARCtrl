@@ -20,8 +20,8 @@ module Template =
                 |> Decode.succeed
             )
 
-    let encoder (template: Template) =
-        Encode.object [
+    let private encoderFields (template: Template) =
+        [
             "id", Encode.guid template.Id
             "table", ArcTable.encoder template.Table
             "name", Encode.string template.Name
@@ -33,6 +33,15 @@ module Template =
             "tags", (template.Tags |> Seq.map OntologyAnnotation.encoder |> Encode.seq)
             "last_updated", Encode.dateTime template.LastUpdated
         ]
+
+    let encoder (template: Template) =
+        encoderFields template
+        |> Encode.object
+
+    /// Encodes the template as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (template: Template) =
+        encoderFields template
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Template
 
     let decoder : Decoder<Template> =
         Decode.object(fun get ->

@@ -4,10 +4,11 @@ open Thoth.Json.Core
 
 open ARCtrl
 open ARCtrl.Helper
+open ARCtrl.Process.Conversion
 
 module Investigation =
     
-    let encoder (inv : ArcInvestigation) = 
+    let private encoderFields (inv : ArcInvestigation) =
         [ 
             "Identifier", Encode.string inv.Identifier |> Some
             Encode.tryInclude "Title" Encode.string inv.Title
@@ -24,7 +25,15 @@ module Investigation =
             // remarks are ignored for whatever reason
         ]
         |> Encode.choose
+
+    let encoder (inv : ArcInvestigation) =
+        encoderFields inv
         |> Encode.object
+
+    /// Encodes the investigation as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (inv : ArcInvestigation) =
+        encoderFields inv
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Investigation
 
     let decoder : Decoder<ArcInvestigation> =
         Decode.object (fun get ->
@@ -166,6 +175,17 @@ module Investigation =
         let allowedFields = ["@id";"filename";"identifier";"title";"description";"submissionDate";"publicReleaseDate";"ontologySourceReferences";"publications";"people";"studies";"comments";"@type";"@context"]
 
         let encoder idMap (inv: ArcInvestigation) = 
+            // When using an idMap, the sources, samples and materials have to be merged across all studies and assays. Otherwise, only the sources the samples derive from are set.
+            let mergeMaterials =
+                let processes =
+                    inv.Studies
+                    |> Seq.toList
+                    |> List.collect (fun s ->
+                        s.GetProcesses() @ (Study.Helper.getAssayInformation None s |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
+                    )
+                match idMap with
+                | Some _ -> Some (Process.ISAJson.mergeMaterials processes)
+                | None -> Some (Process.ISAJson.setDerivesFrom processes)
             [
                 "@id", Encode.string (inv |> ROCrate.genID) |> Some
                 "filename", Encode.string ArcInvestigation.FileName |> Some
@@ -177,7 +197,7 @@ module Investigation =
                 Encode.tryIncludeSeq "ontologySourceReferences" (OntologySourceReference.ISAJson.encoder idMap) inv.OntologySourceReferences
                 Encode.tryIncludeSeq "publications" (Publication.ISAJson.encoder idMap) inv.Publications
                 Encode.tryIncludeSeq "people" (Person.ISAJson.encoder idMap) inv.Contacts
-                Encode.tryIncludeSeq "studies" (Study.ISAJson.encoder idMap None) inv.Studies 
+                Encode.tryIncludeSeq "studies" (Study.ISAJson.encoder idMap mergeMaterials None) inv.Studies
                 Encode.tryIncludeSeq "comments" (Comment.ISAJson.encoder idMap) inv.Comments
             ]
             |> Encode.choose

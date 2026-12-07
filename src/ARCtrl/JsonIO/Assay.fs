@@ -13,7 +13,7 @@ module AssayExtensions =
 
         static member toJsonString(?spaces) = 
             fun (obj:ArcAssay) ->
-                Assay.encoder obj
+                Assay.fileEncoder obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         member this.ToJsonString(?spaces) = 
@@ -26,7 +26,7 @@ module AssayExtensions =
         static member toCompressedJsonString(?spaces) =
             fun (obj:ArcAssay) ->
                 let spaces = defaultArg spaces 0
-                Encode.toJsonString spaces (Compression.encode Assay.encoderCompressed obj)
+                Encode.toJsonString spaces (Compression.encodeFile JsonFileInfo.FileType.Assay Assay.encoderCompressed obj)
 
         member this.ToCompressedJsonString(?spaces) = 
             ArcAssay.toCompressedJsonString(?spaces=spaces) this
@@ -47,7 +47,7 @@ module AssayExtensions =
             let useIDReferencing = Option.defaultValue false useIDReferencing
             let idMap = if useIDReferencing then Some (System.Collections.Generic.Dictionary()) else None
             fun (obj:ArcAssay) ->
-                Assay.ISAJson.encoder None idMap obj
+                Assay.ISAJson.encoder None idMap None obj
                 |> Encode.toJsonString (Encode.defaultSpaces spaces)
 
         static member fromISAJsonString (s:string) = 

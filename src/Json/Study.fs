@@ -26,7 +26,7 @@ module Study =
             else
                 study.GetRegisteredAssaysOrIdentifier()
 
-    let encoder (study:ArcStudy) = 
+    let private encoderFields (study:ArcStudy) =
         [ 
             "Identifier", Encode.string study.Identifier  |> Some
             Encode.tryInclude "Title" Encode.string study.Title
@@ -42,7 +42,15 @@ module Study =
             Encode.tryIncludeSeq "Comments" Comment.encoder study.Comments
         ]
         |> Encode.choose
+
+    let encoder (study:ArcStudy) =
+        encoderFields study
         |> Encode.object
+
+    /// Encodes the study as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (study:ArcStudy) =
+        encoderFields study
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Study
   
     let decoder : Decoder<ArcStudy> =
         Decode.object (fun get ->
@@ -170,10 +178,16 @@ module Study =
 
         /// <summary>
         /// If assays.IsSome then try to get registered assays from external list, otherwise try to access investigation or create empty defaults.
+        ///
+        /// If mergeMaterials.IsSome, it is used to merge the sources, samples and materials of the study with the ones of the investigation it is written in. Otherwise, they are merged within the study and its assays if an idMap is used.
+        ///
+        /// Without an idMap, only the sources the samples derive from are set.
         /// </summary>
-        /// <param name="s"></param>
+        /// <param name="idMap"></param>
+        /// <param name="mergeMaterials"></param>
         /// <param name="assays"></param>
-        let encoder idMap (assays: ArcAssay list option) (s : ArcStudy) = 
+        /// <param name="s"></param>
+        let encoder idMap (mergeMaterials : (Process list -> Process list) option) (assays: ArcAssay list option) (s : ArcStudy) =
             let f (s : ArcStudy) =
                 let study = s.Copy(true)
                 let fileName = Identifier.Study.fileNameFromIdentifier study.Identifier
@@ -191,6 +205,16 @@ module Study =
                         n.Add(assay)
                     n
                 let processes = study.GetProcesses()
+                let mergeMaterials =
+                    match idMap, mergeMaterials with
+                    | _, Some mergeMaterials -> mergeMaterials
+                    | Some _, None ->
+                        processes @ (assays |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
+                        |> Process.ISAJson.mergeMaterials
+                    | None, None ->
+                        processes @ (assays |> Seq.toList |> List.collect (fun a -> a.GetProcesses()))
+                        |> Process.ISAJson.setDerivesFrom
+                let processes = mergeMaterials processes
                 let encodedUnits = 
                     ProcessSequence.getUnits processes
                     |> Encode.tryIncludeList "unitCategories" (OntologyAnnotation.ISAJson.encoder idMap) 
@@ -219,7 +243,7 @@ module Study =
                     encodedProtocols
                     encodedMaterials
                     Encode.tryIncludeList "processSequence" (Process.ISAJson.encoder (Some s.Identifier) None idMap) processes
-                    Encode.tryIncludeSeq "assays" (Assay.ISAJson.encoder (Some s.Identifier) idMap) assays
+                    Encode.tryIncludeSeq "assays" (Assay.ISAJson.encoder (Some s.Identifier) idMap (Some mergeMaterials)) assays
                     encodedFactors
                     encodedCharacteristics
                     encodedUnits

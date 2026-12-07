@@ -8,7 +8,7 @@ module DynObj =
 
     let inline hasProperty (propertyName: string) (obj: #DynamicObj) = DynObj.tryGetPropertyValue propertyName obj |> Option.isSome
 
-    let inline getMandatoryDynamicPropertyOrThrow<'TPropertyValue> (className:string) (propertyName: string) (obj: #DynamicObj) =
+    let inline getMandatoryDynamicPropertyOrThrow<'TPropertyValue> (className:string) (propertyName: string) (obj: DynamicObj) =
         if hasProperty propertyName obj then
             match DynObj.tryGetTypedPropertyValue<'TPropertyValue> propertyName obj with
             | Some value -> value

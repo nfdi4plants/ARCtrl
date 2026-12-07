@@ -9,7 +9,7 @@ open Conversion
 
 module Workflow =
 
-    let rec encoder (workflow: ArcWorkflow) =
+    let private encoderFields (workflow: ArcWorkflow) =
         [
             "Identifier", Encode.string workflow.Identifier |> Some
             Encode.tryInclude "WorkflowType" OntologyAnnotation.encoder workflow.WorkflowType
@@ -25,7 +25,15 @@ module Workflow =
             Encode.tryIncludeSeq "Comments" Comment.encoder workflow.Comments
         ]
         |> Encode.choose
+
+    let rec encoder (workflow: ArcWorkflow) =
+        encoderFields workflow
         |> Encode.object
+
+    /// Encodes the workflow as json file: json type and file type are added to the top level of the json object.
+    let fileEncoder (workflow: ArcWorkflow) =
+        encoderFields workflow
+        |> JsonFileInfo.encodeObject JsonFileInfo.JsonType.ARCtrl JsonFileInfo.FileType.Workflow
 
     let decoder: Decoder<ArcWorkflow> =
         Decode.object (fun get ->

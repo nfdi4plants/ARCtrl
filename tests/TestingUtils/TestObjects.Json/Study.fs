@@ -82,11 +82,13 @@ let studyWithIDTable =
             
                 {
                     "@id": "#Sample_Sample1",
-                    "name": "Sample1"           
+                    "name": "Sample1",
+                    "derivesFrom": [{"@id" : "#Source_Source1"}]
                 },
                 {
                     "@id": "#Sample_Sample2",
-                    "name": "Sample2"           
+                    "name": "Sample2",
+                    "derivesFrom": [{"@id" : "#Source_Source2"}]
                 }
             ]
         },
